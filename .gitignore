@@ -5,8 +5,9 @@ __pycache__/
 .ruff_cache/
 .hypothesis/
 build/
-dist/
+dist/*
 !dist/thermal_vendor/
 !dist/thermal_vendor/**
 reports/
 .venv*/
+dist/thermal_vendor/__pycache__/
