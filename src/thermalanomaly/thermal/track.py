@@ -37,13 +37,13 @@ def overlap_map(prev_labels: np.ndarray, cur_labels: np.ndarray, min_olap: float
     for pid in np.unique(prev_labels):
         if pid == 0:
             continue
-        pm = prev_labels == pid
-        if dilate_px:
-            pm = ndimage.binary_dilation(pm, struct, iterations=dilate_px)
+        p0 = prev_labels == pid
+        pm = ndimage.binary_dilation(p0, struct, iterations=dilate_px) if dilate_px else p0
         for cid in np.unique(cur_labels[pm]):
             if cid == 0:
                 continue
-            f = overlap_fraction(pm, cur_labels == cid)
+            # dilation only widens the search for motion; the fraction is relative to the previous event's own area
+            f = min(1.0, float(np.logical_and(pm, cur_labels == cid).sum() / p0.sum()))
             if f >= min_olap:
                 out.setdefault(int(pid), {})[int(cid)] = f
     return out

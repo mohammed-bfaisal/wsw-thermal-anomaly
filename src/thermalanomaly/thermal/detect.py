@@ -25,10 +25,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from scipy import ndimage
 
+from ..sim.subpixel import fraction_for_excess
 from .autothresh import auto_excess_threshold
 from .background import clean_frame, grid_background, median_background, robust_sigma
-from .components import hysteresis_mask, label, regionprops
+from .components import hysteresis_mask, regionprops
 from .geometry import SensorModel, pixel_size_nadir_m, subpage_mask
 from .track import OverlapTracker
 
@@ -60,6 +62,8 @@ class DetectorConfig:
     # components
     connectivity: int = 2                 # 8-connectivity
     min_pixels: int = 2
+    grow_frac: float = 0.1                # region core = pixels >= max(low threshold, grow_frac x region peak)
+    assumed_flame_c: float = 600.0        # flame temperature used for the sub-pixel fire-area estimate
     # classes
     warm_excess_c: float = 3.0
     burn_excess_c: float = 12.0
@@ -109,6 +113,8 @@ class Region:
     mean_excess_c: float
     max_temp_c: float
     score: float                          # peak robust z-score (excess / sigma): the ROC sweep variable
+    fire_area_m2_est: float               # radiance-equivalent fire area at assumed_flame_c (sub-pixel model)
+    area_lower_bound: bool                # a pixel saturated at the 300 C cap: the estimate is only a lower bound
     compactness: float
     persistence: int
     cls: str
@@ -151,6 +157,63 @@ class FrameResult:
                 "sigma_c": round(self.sigma_c, 3), "thresholds_c": [round(v, 3) for v in self.thresholds_c],
                 "quality": self.quality, "latency_ms": round(self.latency_ms, 3),
                 "regions": [r.to_dict() for r in self.regions]}
+
+
+def split_cores(mask: np.ndarray, exc: np.ndarray, hi: float, lo: float, grow_frac: float,
+                connectivity: int = 2, min_pixels: int = 1, merge_px: int = 12) -> np.ndarray:
+    """Integer map: each hysteresis component split into its core (>= max(lo, grow_frac x peak)) and the remainder.
+
+    Components smaller than ``min_pixels`` are dropped first (the PDF: tiny isolated patches are unrealistic); cores
+    are always kept; remainder pieces of at most ``merge_px`` pixels that touch a core are merged back into it (the
+    split only detaches LARGE warm structures such as a sunlit road from a fire, not the fire's own blur wings);
+    other remainder pieces need ``min_pixels`` and a seed pixel (>= hi). 0 = background, then one id per piece.
+    """
+    from .components import STRUCT
+
+    lab, n = ndimage.label(mask, structure=STRUCT[connectivity])
+    out = np.zeros(mask.shape, int)
+    nxt = 1
+    for i in range(1, n + 1):
+        comp = lab == i
+        if comp.sum() < min_pixels:
+            continue
+        if grow_frac <= 0:
+            out[comp] = nxt
+            nxt += 1
+            continue
+        peak = float(np.max(exc[comp]))
+        core = comp & (exc >= max(lo, grow_frac * peak))
+        cl, cn = ndimage.label(core, structure=STRUCT[connectivity])
+        core_ids = {}
+        for j in range(1, cn + 1):
+            out[cl == j] = nxt
+            core_ids[j] = nxt
+            nxt += 1
+        rl, rn = ndimage.label(comp & ~core, structure=STRUCT[connectivity])
+        for j in range(1, rn + 1):
+            pm = rl == j
+            if pm.sum() <= merge_px:
+                touch = cl[ndimage.binary_dilation(pm, STRUCT[2])]
+                touch = touch[touch > 0]
+                if touch.size:
+                    out[pm] = core_ids[int(np.bincount(touch).argmax())]
+                    continue
+            if pm.sum() < min_pixels or not np.any(exc[pm] >= hi):
+                continue
+            out[pm] = nxt
+            nxt += 1
+    return out
+
+
+def _relabel(pieces: np.ndarray, min_pixels: int) -> tuple[np.ndarray, int]:
+    """Size-filter pieces and renumber 1..n in raster order of first pixel."""
+    ids, first = np.unique(pieces.ravel(), return_index=True)
+    sizes = np.bincount(pieces.ravel())
+    order = [i for _, i in sorted(zip(first, ids)) if i != 0 and sizes[i] >= min_pixels]
+    lut = np.zeros(pieces.max() + 1 if pieces.size else 1, int)
+    for k, i in enumerate(order, start=1):
+        lut[i] = k
+    return lut[pieces], len(order)
 
 
 def chess_offset(f: np.ndarray, bad: np.ndarray | None = None) -> float:
@@ -250,7 +313,8 @@ class Detector:
             raise ValueError(f"unknown threshold mode {c.threshold_mode!r}")
         valid = ~badm
         mask = hysteresis_mask((exc >= lo) & valid, (exc >= hi) & valid, c.connectivity)
-        labels, _ = label(mask, c.connectivity, c.min_pixels)
+        pieces = split_cores(mask, exc, hi, lo, c.grow_frac, c.connectivity, c.min_pixels, c.burn_large_px)
+        labels, _ = _relabel(pieces, 1)
         props = regionprops(labels, exc)
         cents = {p.label: p.centroid for p in props}
         tracks = self.tracker.update(labels, t, cents)
@@ -287,12 +351,17 @@ class Detector:
                 why += (f"; large ({p.area} px) but only {max_t:.0f} C: sun-heated surface, a fire this size would "
                         f"read >= {c.burn_abs_c:.0f} C")
             cy, cx = p.centroid
+            sup = ndimage.binary_dilation(labels == p.label, np.ones((3, 3), bool)) &                 ((labels == 0) | (labels == p.label)) & ~badm
+            ffrac = fraction_for_excess(np.maximum(exc[sup], 0.0), c.assumed_flame_c, bg[sup])
+            fire_area = float(np.sum(np.clip(ffrac, 0.0, 1.0))) * gx * gy
+            saturated = bool(np.any(f[sup] >= c.valid_max_c - 0.5))
             regions.append(Region(
                 label=p.label, track_id=tracks[p.label].track_id if p.label in tracks else -1,
                 centroid_rc=(cy, cx), centroid_m=((cx - (cols - 1) / 2) * gx, ((rows - 1) / 2 - cy) * gy),
                 area_px=p.area, area_m2=p.area * gx * gy, max_excess_c=p.max_intensity,
                 mean_excess_c=p.mean_intensity, max_temp_c=max_t,
-                score=float(p.max_intensity / sig), compactness=p.compactness, persistence=pers,
+                score=float(p.max_intensity / sig), fire_area_m2_est=fire_area, area_lower_bound=saturated,
+                compactness=p.compactness, persistence=pers,
                 cls=CLASS_NAMES[k], alarm=alarm, reason=why, bbox=p.bbox))
             class_map[rr, cc] = k
         lat = (time.perf_counter() - t0) * 1000.0

@@ -19,6 +19,8 @@ detector:
   auto_gamma: 1.0
   connectivity: 2
   min_pixels: 2
+  grow_frac: 0.1
+  assumed_flame_c: 600.0
   warm_excess_c: 3.0
   burn_excess_c: 12.0
   burn_abs_c: 80.0
