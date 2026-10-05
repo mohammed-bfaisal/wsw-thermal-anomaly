@@ -1,0 +1,67 @@
+{
+  "schema": "satsim-dataset-v1",
+  "source": "twin",
+  "label": "TWIN - from the digital twin; not measured on hardware",
+  "satsim_version": "1.0.0",
+  "satsim_commit": "33b1c46ae9c0d620087e1812ad7849d4a0ca5567",
+  "scenario": {
+    "name": "e12_thermal_field_fire",
+    "path": "../wsw-satsim/scenarios/e12_thermal_field_fire.yaml",
+    "sha256": "967237e9d3dae0a0f802dbc9d6a74ed3ae534caee72e72a745692ea7b97c3b7c"
+  },
+  "seed": 121,
+  "profile": "nominal",
+  "profile_ids": {},
+  "clock": "event",
+  "duration_s": 20.0,
+  "wall_s": 9.51,
+  "output_hash": "bcc9885a43a96313c762a1988973b9c5f38106b79354635016da19761fd5af7a",
+  "samples": 2696,
+  "counts": {
+    "hk": 723,
+    "packet": 18,
+    "thermal": 20,
+    "imu": 1935
+  },
+  "scenario_passed": true,
+  "checks": [
+    {
+      "name": "thermal frames",
+      "passed": true,
+      "detail": "20 thermal samples"
+    },
+    {
+      "name": "the fire is visible in the thermal band",
+      "passed": true,
+      "detail": "max 316.2 C"
+    },
+    {
+      "name": "fire covers thermal pixels in the truth",
+      "passed": true,
+      "detail": "max 66 thermal pixels touch the fire"
+    }
+  ],
+  "files": {
+    "imu.csv": {
+      "sha256": "2e3686bee51c140fdc24b504490a60219a3172d5003d0ae2dfcd79162616e3fa",
+      "bytes": 335800
+    },
+    "packets.jsonl": {
+      "sha256": "bac17d6f8c55386a3f3cd73a3ccc18c90df566caa8c5ac1b54b30c94e22ae579",
+      "bytes": 2688
+    },
+    "thermal.npz": {
+      "sha256": "c08f150600a86f0c567239bb71363bb44a2544d5dcbcf4bbf0f8913da3f6bafe",
+      "bytes": 54048
+    },
+    "trace.satsim": {
+      "sha256": "b16df9802c6aa25c729c2e6c854b02b6e95d84d85dcee05583a2ff063d728287",
+      "bytes": 1388854
+    },
+    "truth.json": {
+      "sha256": "5af6a07ecfe2dd11ebdbcf2cd96a9245f6b228ecce8a395a67578571fcf0c417",
+      "bytes": 147086
+    }
+  },
+  "created_utc": "2026-10-05T04:15:00Z"
+}
