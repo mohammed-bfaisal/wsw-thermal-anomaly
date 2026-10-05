@@ -86,7 +86,7 @@ class OverlapTracker:
             om = overlap_map(self.prev_labels, labels, self.min_olap, self.dilate_px)
             pairs = sorted(((f, p, c) for p, d in om.items() for c, f in d.items()), reverse=True)
             used_p: set[int] = set()
-            for f, p, c in pairs:
+            for _f, p, c in pairs:
                 if p in used_p or c in assign or p not in self.prev_ids:
                     continue
                 tr = self.tracks[self.prev_ids[p]]

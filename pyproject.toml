@@ -40,3 +40,9 @@ extend-exclude = ["dist", ".venv-nasaplan"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B"]
 ignore = ["E741", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# NASA-INSPIRATION provenance headers quote long source paths verbatim
+"src/thermalanomaly/thermal/*.py" = ["E501"]
+"src/thermalanomaly/sim/*.py" = ["E501"]
+"src/thermalanomaly/metrics/*.py" = ["E501"]
