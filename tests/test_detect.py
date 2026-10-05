@@ -202,3 +202,21 @@ def test_over_range_fire_core_is_part_of_the_region_not_a_dead_pixel():
     g = f.copy()
     g[2, 2] = 5000.0                                   # an absurd value (bus error) is still a bad pixel
     assert Detector().process(g, 0.0).bad_pixels[2, 2]
+
+
+def test_stale_subpage_detected_on_the_first_stale_frame():
+    """DEFECT-FIX (fault rehearsal, satsim thermal_subpage_loss): a subpage whose 384 pixels repeat the previous
+    frame bit-for-bit is stale: the frame is DEGRADED at once (no alarm) and the stale half is interpolated from the
+    fresh half; the chess-offset rule alone missed it on a hovering scene (offset < 1.5 C)."""
+    rng = np.random.default_rng(3)
+    m = subpage_mask(24, 32)
+    det = Detector()
+    f0 = 30 + rng.normal(0, 0.2, (24, 32))
+    det.process(f0, 0.0)
+    f1 = 30 + rng.normal(0, 0.2, (24, 32))
+    f1[m] = f0[m]                                      # subpage pixels not refreshed
+    r = det.process(f1, 1.0)
+    assert r.quality.startswith("DEGRADED") and "stale" in r.quality
+    assert r.bad_pixels[m].all() and not r.bad_pixels[~m].any()
+    f2 = 30 + rng.normal(0, 0.2, (24, 32))
+    assert det.process(f2, 2.0).quality == "OK"         # recovers on the next fresh frame

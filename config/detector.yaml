@@ -23,7 +23,7 @@ detector:
   grow_frac: 0.1
   assumed_flame_c: 600.0
   warm_excess_c: 3.0
-  burn_excess_c: 12.0
+  burn_excess_c: 16.0
   burn_abs_c: 80.0
   burn_large_px: 12
   persist_frames: 2

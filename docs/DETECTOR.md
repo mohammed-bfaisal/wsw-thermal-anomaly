@@ -25,7 +25,7 @@ Pipeline per frame (24 x 32 deg C):
    `link_dilate_px`) gives consecutive-frame persistence per track and a separate count of consecutive
    burning-class frames.
 9. **Classes** (explicit rules, `config/detector.yaml`):
-   - `burning_hotspot`: a pixel reads >= `burn_abs_c` (80 C), or peak excess >= `burn_excess_c` (12 C) and the
+   - `burning_hotspot`: a pixel reads >= `burn_abs_c` (80 C), or peak excess >= `burn_excess_c` (16 C; was 12 C until 12.13, raised by the worst-case twin sweep, docs/TWIN_SENSITIVITY.md) and the
      region is not "large and cool" (> `burn_large_px` 12 px while no pixel reaches 80 C: a sun-heated road or soil
      plot; a fire covering that many whole pixels would read hundreds of C);
    - `warm_dry`: peak excess >= `warm_excess_c` (3 C);

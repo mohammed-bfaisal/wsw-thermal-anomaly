@@ -49,6 +49,7 @@ class DetectorConfig:
     stuck_frames: int = 8                 # a pixel repeating the identical value this many frames is stuck
     chess_correction: bool = True         # remove the per-frame offset between the two subpages
     chess_flag_c: float = 1.5             # |subpage offset| above this marks the frame DEGRADED (stale subpage)
+    stale_subpage_frac: float = 0.9       # this fraction of a subpage bit-identical to the last frame = stale half
     # background
     background: str = "median"            # median | grid (LEDAPS-style clear-pixel statistics)
     window_px: int = 9
@@ -68,7 +69,7 @@ class DetectorConfig:
     assumed_flame_c: float = 600.0        # flame temperature used for the sub-pixel fire-area estimate
     # classes
     warm_excess_c: float = 3.0
-    burn_excess_c: float = 12.0
+    burn_excess_c: float = 16.0
     burn_abs_c: float = 80.0              # any pixel this hot is burning-class regardless of background
     burn_large_px: int = 12               # a region larger than this must ALSO read >= burn_abs_c to be burning
     # persistence
@@ -252,14 +253,17 @@ class Detector:
     def reset(self) -> None:
         self.tracker.reset()
         self._last = self._same = None
+        self._stale = None
 
     # ------------------------------------------------------------------ stages
     def _stuck(self, raw: np.ndarray) -> np.ndarray:
         if self._last is None or self._last.shape != raw.shape:
             self._same = np.zeros(raw.shape, int)
+            self._same_now = np.zeros(raw.shape, bool)
         else:
             same = (raw == self._last) & np.isfinite(raw)
             self._same = np.where(same, self._same + 1, 0)
+            self._same_now = same
         self._last = raw.copy()
         return self._same >= self.cfg.stuck_frames - 1
 
@@ -268,6 +272,12 @@ class Detector:
         f = np.asarray(raw, float)
         stuck = self._stuck(f)
         badm = stuck if bad is None else (stuck | np.asarray(bad, bool))
+        self._stale = None                              # stale (not refreshed) subpage: DEFECT-FIX 12.13
+        sp = subpage_mask(*f.shape)
+        for k, half in ((1, sp), (0, ~sp)):
+            if self._same_now[half].mean() >= c.stale_subpage_frac:
+                badm = badm | half
+                self._stale = k
         over = np.isfinite(f) & (f > c.valid_max_c) & (f <= c.hot_max_c)
         if over.any():                                  # saturated fire core (DEFECT-FIX): keep it, at the cap
             f = np.where(over, c.valid_max_c, f)
@@ -295,7 +305,9 @@ class Detector:
         sig = robust_sigma(res, ~badm, c.sigma_floor_c)
         cand = (res > max(c.z_low * sig, c.abs_low_c)) | badm
         quality = "OK"
-        if abs(chess) > c.chess_flag_c:
+        if self._stale is not None:
+            quality = "DEGRADED (stale subpage: its pixels repeat the previous frame; interpolated from the other)"
+        elif abs(chess) > c.chess_flag_c:
             quality = f"DEGRADED (subpage offset {chess:+.2f} C: stale or lost subpage)"
         # pass 2: background from clear pixels only
         if c.background == "grid":
