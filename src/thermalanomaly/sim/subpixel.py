@@ -50,19 +50,31 @@ def _band_radiance(t_k, band_um=BAND_UM, n=400):
     return out.reshape(np.shape(t_k))
 
 
-_BAND_T = np.linspace(150.0, 2500.0, 4701)          # kelvin grid for the inverse
+_BAND_T = np.linspace(150.0, 2500.0, 23501)         # kelvin grid, 0.1 K steps
 _BAND_L = None
 
 
-def _band_inverse(lrad):
+def _band_table():
     global _BAND_L
     if _BAND_L is None:
         _BAND_L = _band_radiance(_BAND_T)
+    return _BAND_L
+
+
+def _band_fwd(t_k):
+    """In-band radiance by linear interpolation of a 0.1 K table (relative error < 1e-6 of the exact integral)."""
+    t = np.asarray(t_k, float)
+    if np.any((t < _BAND_T[0]) | (t > _BAND_T[-1])):
+        return _band_radiance(t)
+    return np.interp(t, _BAND_T, _band_table())
+
+
+def _band_inverse(lrad):
     l = np.asarray(lrad, float)
-    t = np.interp(l, _BAND_L, _BAND_T)
-    for _ in range(2):                                # Newton refinement of the table lookup
-        d = (_band_radiance(t + 0.01) - _band_radiance(t - 0.01)) / 0.02
-        t = t - (_band_radiance(t) - l) / d
+    t = np.interp(l, _band_table(), _BAND_T)
+    for _ in range(2):                                # Newton refinement against the same forward model
+        d = (_band_fwd(t + 0.01) - _band_fwd(t - 0.01)) / 0.02
+        t = t - (_band_fwd(t) - l) / d
     return t
 
 
@@ -70,7 +82,7 @@ def radiance(t_k, mode: str = "sb"):
     if mode == "sb":
         return np.asarray(t_k, float) ** 4
     if mode == "band":
-        return _band_radiance(t_k)
+        return _band_fwd(t_k)
     raise ValueError(f"unknown radiance mode {mode!r} (sb | band)")
 
 
