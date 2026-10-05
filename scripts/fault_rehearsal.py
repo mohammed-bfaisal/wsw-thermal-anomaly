@@ -22,7 +22,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from thermalanomaly.twin_study import (  # noqa: E402
-    TWIN_SENTENCE, detect_dataset, record_dataset, score_dataset, write_json)
+    TWIN_SENTENCE,
+    detect_dataset,
+    record_dataset,
+    score_dataset,
+    write_json,
+)
 
 GLINT = {"row": 2, "col": 2, "size": 2, "temp_c": 140.0}
 FAULTS = [   # (name, satsim fault entry, expected response from satsim's catalogue)
@@ -102,9 +107,9 @@ def i2c_part() -> list[dict]:
     """bus_nack and thermal_stuck through the unchanged Adafruit driver on an in-process twin."""
     rows = []
     try:
-        from satsim.core.control import execute
-        from satsim.core.config import TwinConfig
         from satsim.assembly import build_twin
+        from satsim.core.config import TwinConfig
+        from satsim.core.control import execute
 
         from thermalanomaly.io.satsim_io import close_thermal, open_thermal
     except Exception as e:  # noqa: BLE001

@@ -22,7 +22,14 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from thermalanomaly.thermal.detect import DetectorConfig  # noqa: E402
 from thermalanomaly.twin_study import (  # noqa: E402
-    PROFILES, TWIN_SENTENCE, fmt, record_dataset, score_dataset, worst_case_choice, write_json)
+    PROFILES,
+    TWIN_SENTENCE,
+    fmt,
+    record_dataset,
+    score_dataset,
+    worst_case_choice,
+    write_json,
+)
 
 GRID = {"z_high": (4.0, 5.0, 6.0), "burn_excess_c": (8.0, 12.0, 16.0), "persist_frames": (2, 3)}
 
@@ -158,9 +165,11 @@ def write_doc(out, path: Path):
         L.append(f"- `{key}` over {vals} (others at the current values): worst-case F1 "
                  f"{', '.join(f'{w:.3f}' for w in worsts)} -> {'SENSITIVE' if spread > 0.01 else 'not sensitive'}.")
     pf = out["per_profile_current"]
-    L += [f"- noise profile (x0.5 .. x4 MLX90640 noise): median hot-fire F1 "
-          f"{', '.join(f'{p} {v['f1']['median']:.3f}' for p, v in pf.items())}; the false alarms seen with burn_excess_c = 12 came "
-          "from scene structure (a 12.5 C warm edge structure, identical under nominal, quiet and harsh), not from sensor noise; x4 noise drops the alarm in one extra frame on two of three seeds (hot recall 0.90 vs 0.95).",
+    meds = ", ".join("%s %.3f" % (p, v["f1"]["median"]) for p, v in pf.items())
+    L += [f"- noise profile (x0.5 .. x4 MLX90640 noise): median hot-fire F1 {meds}; the false alarms seen with "
+          "burn_excess_c = 12 came from scene structure (a 12.5 C warm edge structure, identical under nominal, "
+          "quiet and harsh), not from sensor noise; x4 noise drops the alarm in one extra frame on two of three "
+          "seeds (hot recall 0.90 vs 0.95).",
           "- The twin's fire is large (radius 4 m, 320 C, ~40 pixels): it says nothing about small-fire limits; those "
           "come from the SIMULATED study (docs/DETECTION_LIMIT.md).", ""]
     path.write_text("\n".join(L), encoding="utf-8")

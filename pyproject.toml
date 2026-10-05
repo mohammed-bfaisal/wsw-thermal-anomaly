@@ -46,3 +46,5 @@ ignore = ["E741", "B905"]
 "src/thermalanomaly/thermal/*.py" = ["E501"]
 "src/thermalanomaly/sim/*.py" = ["E501"]
 "src/thermalanomaly/metrics/*.py" = ["E501"]
+# report/study scripts build long Markdown table rows and sentences
+"scripts/*.py" = ["E501"]

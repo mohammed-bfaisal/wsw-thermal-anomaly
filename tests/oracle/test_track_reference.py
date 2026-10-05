@@ -62,7 +62,7 @@ def test_tracker_matches_reference_on_toy_sequences():
         labs = [_regions(m) for m in seq]
         ref = ref_track([r for _, r in labs])
         id_map = {}
-        for t, ((lab, regs), want) in enumerate(zip(labs, ref)):
+        for t, ((lab, _regs), want) in enumerate(zip(labs, ref)):
             got = tr.update(lab, float(t))
             for ci, (rid, pers) in enumerate(want):
                 g = got[ci + 1]

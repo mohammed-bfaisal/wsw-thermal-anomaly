@@ -115,7 +115,8 @@ def run(rec: FrameRecording, out: str | Path | None = None, config: DetectorConf
     lat = None if first_alarm is None else float(rec.t[first_alarm] - rec.t[0])
     summary = {
         "source": src, "honesty": HONESTY.get(src, ""), "frames": len(rec), "frame_period_s": period,
-        "alt_m": cfg.alt_m, "meta": {k: v for k, v in rec.meta.items() if isinstance(v, str | int | float | type(None))},
+        "alt_m": cfg.alt_m,
+        "meta": {k: v for k, v in rec.meta.items() if isinstance(v, str | int | float | type(None))},
         "first_alarm_frame": first_alarm, "first_alarm_after_s": lat,
         "ms_per_frame": {"median": float(np.median(ms)) if ms else None, "p95": float(np.percentile(ms, 95)) if ms
                          else None, "max": float(np.max(ms)) if ms else None, "host": "this PC",

@@ -32,3 +32,37 @@ python -m venv --system-site-packages .venv-nasaplan
 
 Offline: copy a wheelhouse (`pip download -d wheels numpy scipy pyyaml matplotlib scikit-image`) and install with
 `pip install --no-index --find-links wheels ...`.
+
+## Run
+
+```powershell
+thermalanomaly run --source synthetic --out reports/e12/run_synthetic          # SIMULATED
+thermalanomaly run --source dataset:data/golden_e12 --out reports/e12/run_twin # TWIN replay, no satsim needed
+thermalanomaly run --source satsim:i2c-tcp --frames 10                         # live shared twin (Adafruit driver)
+thermalanomaly run --source npz:<real.npz> --alt 40                            # a REAL recording, unchanged code
+thermalanomaly run --source synthetic --demo                                   # ASCII anomaly map per frame, paced
+thermalanomaly profile                                                         # ms per frame (Pi 5: NOT MEASURED)
+```
+
+## Results and studies (all SIMULATED or TWIN)
+
+| Doc | Command |
+|---|---|
+| `docs/REPORT_E12.md` / `.pdf` (2-page report) | `python scripts/make_report.py` |
+| `docs/DETECTION_LIMIT.md` (headline: minimum detectable burn area) | `python scripts/detection_limit.py` (~15 min, run in background) |
+| `docs/THRESHOLD_COMPARISON.md` (fixed / robust / ROSCO gMET) | `python scripts/compare_thresholds.py` |
+| `docs/TWIN_SENSITIVITY.md` (satsim profiles, worst-case thresholds) | `python scripts/twin_sensitivity.py` |
+| `docs/FAULT_REHEARSAL.md` (satsim E12 faults) | `python scripts/fault_rehearsal.py` |
+| `docs/HARDWARE_DAY_wsw-thermal-anomaly.md` | hardware-day steps, `scripts/twin_vs_real.py` |
+| `docs/NASA_PROVENANCE.yaml`, `docs/ORACLE_FINDINGS.md` | NASA oracles: `pytest tests/oracle` |
+
+## Vendor bundle for E13
+
+`dist/thermal_vendor/` is committed (NumPy + SciPy only, sha256 manifest, README). Rebuild after changing a bundled
+source: `python scripts/export_thermal.py`; `tests/test_vendor.py` fails while the bundle is stale and runs an
+isolated smoke test of the bundle from a temporary directory.
+
+## satsim
+
+`thermalanomaly.satsim_seam.probe(twin)` is this repo's hook for satsim's all-repos check. satsim is optional: without
+it the satsim tests skip with "satsim not installed" and everything else runs (the golden dataset replays offline).
