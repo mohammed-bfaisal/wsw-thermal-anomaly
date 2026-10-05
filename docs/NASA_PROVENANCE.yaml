@@ -1,0 +1,100 @@
+# NASA provenance for wsw-thermal-anomaly (E12). Schema: PLAN_00 "docs/NASA_PROVENANCE.yaml schema".
+- id: P-thermal-01
+  experiment: E12
+  nasa_source: {repo: nasa-jpl/tos2ca-fortracc-module, commit: "a607c89266249a9878aed571f8981ad430e9662e", path: src/fortracc_module/objects.py, symbol: Scene._connected_components}
+  licence: "Caltech BSD-3-style (ALL RIGHTS RESERVED header + redistribution terms)"
+  role: PORTED-IDEA
+  our_files: [src/thermalanomaly/thermal/components.py]
+  summary: "Binary mask -> 8-connected components (connectivity=2) with a min_size filter -> per-region properties."
+  adaptation: "scipy.ndimage.label + small regionprops reimplementation (no skimage at run time); integer labels."
+  verification: [tests/oracle/test_tos2ca_oracle.py::test_components_match_tos2ca_scene, tests/oracle/test_components_oracle.py::test_identical_labels_and_props_vs_skimage_1000_masks, tests/oracle/test_components_oracle.py::test_identical_labels_1000_random_masks_scipy_reference]
+  status: used
+  notes: "Method followed, no code copied (Caltech terms). Also an ORACLE: imported read-only from ROOT/nasa_repos in tests."
+- id: P-thermal-02
+  experiment: E12
+  nasa_source: {repo: nasa-jpl/tos2ca-fortracc-module, commit: "a607c89266249a9878aed571f8981ad430e9662e", path: src/fortracc_module/fortracc.py, symbol: FortraccRunner._get_overlap_map}
+  licence: "Caltech BSD-3-style (ALL RIGHTS RESERVED header + redistribution terms)"
+  role: PORTED-IDEA
+  our_files: [src/thermalanomaly/thermal/track.py]
+  summary: "Link events in consecutive frames when the forward overlap fraction >= min_olap = 0.25."
+  adaptation: "Overlap fraction computed directly from pixel sets (tos2ca double-counts multi-piece overlaps, docs/ORACLE_FINDINGS.md); optional 1-px dilation widens the search for platform motion; persistence = consecutive frames."
+  verification: [tests/oracle/test_tos2ca_oracle.py::test_overlap_map_matches_tos2ca_single_piece, tests/oracle/test_tos2ca_oracle.py::test_two_piece_overlap_discrepancy_reproduced, tests/oracle/test_track_reference.py::test_tracker_matches_reference_on_toy_sequences]
+  status: used
+  notes: "Same code in deprecated flow.py::TimeOrderedSequence._get_overlap_map."
+- id: P-thermal-03
+  experiment: E12
+  nasa_source: {repo: nasa-jpl/tos2ca-fortracc-module, commit: "a607c89266249a9878aed571f8981ad430e9662e", path: src/fortracc_module/detectors.py, symbol: "GreaterThanDetector, AnomalyDetector"}
+  licence: "Caltech BSD-3-style (ALL RIGHTS RESERVED header + redistribution terms)"
+  role: DESIGN-REFERENCE
+  our_files: [src/thermalanomaly/thermal/detect.py]
+  summary: "Threshold detector (greater-than / anomaly against a background) feeding connected components."
+  adaptation: "Local background excess with hysteresis, core splitting, three-class rules with reason strings."
+  verification: [tests/test_detect.py]
+  status: used
+  notes: ""
+- id: P-thermal-04
+  experiment: E12
+  nasa_source: {repo: NASA-IMPACT/espa-surface-reflectance, commit: "6051e02e8eb2909846fec5766a32d0ceefd9e8f6", path: ledaps/ledapsSrc/src/lndsr/clouds.c, symbol: "cloud_detection_pass1, fill_cld_diags, interpol_clddiags_1pixel"}
+  licence: Unlicense
+  role: PORTED-IDEA
+  our_files: [src/thermalanomaly/thermal/background.py]
+  summary: "Gridded clear-pixel mean/std thermal background, distance-weighted gap fill, bilinear interpolation."
+  adaptation: "NumPy port; 'clear' = not a hot candidate; 8 x 8 px cells for a 32 x 24 frame; float64 instead of float32."
+  verification: [tests/oracle/test_background_oracle.py::test_grid_background_matches_ledaps_port]
+  status: used
+  notes: "Gap fill weights by DISTANCE, not inverse distance, as in LEDAPS; kept for an exact port (docs/ORACLE_FINDINGS.md)."
+- id: P-thermal-05
+  experiment: E12
+  nasa_source: {repo: nasa-jpl/ROSCO, commit: "226d0889c1c0ab09e9f168dacfaf02d74f24564d", path: RockDetector/AH_Rocks.c, symbol: "get_gamma_image, get_gMET_threshold, gMET_shadows"}
+  licence: Apache-2.0
+  role: PORTED-IDEA
+  our_files: [src/thermalanomaly/thermal/autothresh.py]
+  summary: "Gamma-stretched maximum-entropy (Kapur) automatic threshold, then components and filtering."
+  adaptation: "Hot pixels above t on the 8-bit quantised excess map instead of dark shadows below t; floor abs_min_excess_c."
+  verification: [tests/test_autothresh.py::test_gmet_matches_reference_loop, tests/test_autothresh.py::test_gamma_lut_matches_reference]
+  status: used
+  notes: "Behind threshold_mode: auto; no measured benefit on 32 x 24 frames (docs/THRESHOLD_COMPARISON.md)."
+- id: P-thermal-06
+  experiment: E12
+  nasa_source: {repo: nasa-jpl/tos2ca-aux-geoir, commit: "e7d8a0e08419e248558ab96573276bcd9917179e", path: ".", symbol: "threshold + connected components + per-region statistics skeleton"}
+  licence: "Caltech BSD-3-style"
+  role: DESIGN-REFERENCE
+  our_files: [src/thermalanomaly/thermal/detect.py]
+  summary: "Pipeline shape: threshold, components, per-region statistics."
+  adaptation: "Read only; nothing ported beyond the pipeline shape."
+  verification: []
+  status: used
+  notes: ""
+- id: P-thermal-07
+  experiment: E12
+  nasa_source: {repo: NASA-DEVELOP/METRIC, commit: "88071a4368b821bdf2d1ce3fb349bb93a028bd51", path: ".", symbol: "hot/cold anchor pixel calibration"}
+  licence: "see repo"
+  role: CITED-ONLY
+  our_files: [src/thermalanomaly/thermal/detect.py]
+  summary: "Idea of calibrating against hot/cold reference pixels."
+  adaptation: "Cited in the detector header; not implemented (no reference targets in a 32 x 24 frame)."
+  verification: []
+  status: used
+  notes: ""
+- id: P-thermal-08
+  experiment: E12
+  nasa_source: {repo: NASA-DEVELOP/PHOENIX, commit: "unversioned", path: "", symbol: "anomaly = observation minus background baseline"}
+  licence: unknown
+  role: CITED-ONLY
+  our_files: [src/thermalanomaly/thermal/detect.py]
+  summary: "Anomaly as observation minus background baseline."
+  adaptation: "Cited only."
+  verification: []
+  status: unavailable-locally
+  notes: "Not cloned under ROOT/nasa_repos; cited from the plan's description."
+- id: P-thermal-09
+  experiment: E12
+  nasa_source: {repo: nasa/Autonomous-Modular-Sensor-Wildfire-Segmentation, commit: "c9adf5d39556bb6e49c0575fd60e8514accb0aff", path: AMS_dataset_processing.py, symbol: "radiance -> brightness temperature (Planck inversion); visible+IR fusion"}
+  licence: "none (no LICENSE file in the clone)"
+  role: CITED-ONLY
+  our_files: [src/thermalanomaly/sim/subpixel.py]
+  summary: "Radiance to brightness temperature; our 8-14 um band model inverts band radiance the same way in principle."
+  adaptation: "Read and cited, never copied or executed (no licence). Our band model is an independent implementation."
+  verification: [tests/test_subpixel.py]
+  status: used
+  notes: "Present locally (clone found 2026-10-05) although the plan says NOT present; no licence -> CITED-ONLY."
