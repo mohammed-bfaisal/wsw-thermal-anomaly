@@ -44,6 +44,8 @@ class DetectorConfig:
     emissivity: float = 1.0               # graybody correction of the whole frame (1.0 = none)
     valid_min_c: float = -39.9            # readings at the -40 C floor are treated as dead/stuck
     valid_max_c: float = 300.0
+    hot_max_c: float = 1000.0             # readings in (valid_max_c, hot_max_c] are a saturated hot core: clipped
+                                          # to valid_max_c and kept; above hot_max_c = bus garbage -> bad pixel
     stuck_frames: int = 8                 # a pixel repeating the identical value this many frames is stuck
     chess_correction: bool = True         # remove the per-frame offset between the two subpages
     chess_flag_c: float = 1.5             # |subpage offset| above this marks the frame DEGRADED (stale subpage)
@@ -266,6 +268,9 @@ class Detector:
         f = np.asarray(raw, float)
         stuck = self._stuck(f)
         badm = stuck if bad is None else (stuck | np.asarray(bad, bool))
+        over = np.isfinite(f) & (f > c.valid_max_c) & (f <= c.hot_max_c)
+        if over.any():                                  # saturated fire core (DEFECT-FIX): keep it, at the cap
+            f = np.where(over, c.valid_max_c, f)
         f, badm = clean_frame(f, badm, (c.valid_min_c, c.valid_max_c))
         if c.emissivity != 1.0:
             f = ((f + K0) ** 4 / c.emissivity) ** 0.25 - K0

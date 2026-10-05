@@ -5,6 +5,9 @@ Pipeline per frame (24 x 32 deg C):
 1. **Calibrate / clean**: NaN, readings outside -39.9 .. 300 C, pixels repeating the identical value for
    `stuck_frames` frames, and any supplied bad-pixel mask are interpolated from valid neighbours (median of 3x3).
    Optional graybody `emissivity` correction ((T^4 / eps)^(1/4), reflected radiance ignored).
+   Readings ABOVE 300 C up to `hot_max_c` (1000 C) are a saturated hot core (the twin and the Melexis driver
+   report them): clipped to 300 C and kept in the region, which is then flagged `area_lower_bound` (DEFECT-FIX
+   12.10: they used to be interpolated away as dead pixels, leaving a hole in the fire).
 2. **Subpage (chess) offset**: c = (median d[subpage 1] - median d[subpage 0]) / 2 with d = f - mean(4 neighbours);
    subtracted. |c| > `chess_flag_c` marks the frame DEGRADED (stale / lost subpage, satsim fault
    `thermal_subpage_loss`): regions are still reported but raise no alarm.

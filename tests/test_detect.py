@@ -187,3 +187,18 @@ def test_result_summary_is_json_ready():
     s = detect(f).summary()
     json.dumps(s)
     assert s["n_regions"] == 1 and s["latency_ms"] >= 0
+
+
+def test_over_range_fire_core_is_part_of_the_region_not_a_dead_pixel():
+    """DEFECT-FIX: the twin (and the real driver) report > 300 C for a hot core; those pixels must stay in the
+    burning region (clipped to the cap, area flagged as a lower bound), not be removed as dead pixels (a hole)."""
+    f = 30 + np.random.default_rng(5).normal(0, 0.2, (24, 32))
+    f[10:15, 10:15] = 200.0
+    f[11:14, 11:14] = 315.0
+    r = Detector().process(f, 0.0)
+    assert not r.bad_pixels[11:14, 11:14].any()
+    assert (r.class_map[10:15, 10:15] == 2).all()
+    assert len(r.regions) == 1 and r.regions[0].area_px == 25 and r.regions[0].area_lower_bound
+    g = f.copy()
+    g[2, 2] = 5000.0                                   # an absurd value (bus error) is still a bad pixel
+    assert Detector().process(g, 0.0).bad_pixels[2, 2]

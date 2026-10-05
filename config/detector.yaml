@@ -4,6 +4,7 @@ detector:
   emissivity: 1.0
   valid_min_c: -39.9
   valid_max_c: 300.0
+  hot_max_c: 1000.0
   stuck_frames: 8
   chess_correction: true
   chess_flag_c: 1.5
