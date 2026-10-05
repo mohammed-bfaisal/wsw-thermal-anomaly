@@ -5,7 +5,7 @@ fire mixing, rice-field scene / frame simulator, the E12 detector (local backgro
 components, persistence, three classes with reasons), region metrics and frame readers. Needs only NumPy and SciPy
 (PyYAML only to read a YAML detector config). No import of wsw-thermal-anomaly or satsim.
 
-Built from `wsw-thermal-anomaly@70f0baca06a512bdf8704ca9b7d958e9086a938a` (version 0.1.0) by `scripts/export_thermal.py`.
+Built from `wsw-thermal-anomaly@cbe26fc7f4ffa6fc1208cf8ac99c9d2573deaff3-dirty` (version 0.1.0) by `scripts/export_thermal.py`.
 
 ## How the consumer (wsw-rgb-thermal-fusion) copies it
 

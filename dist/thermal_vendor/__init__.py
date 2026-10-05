@@ -14,4 +14,4 @@ from .regions import aggregate, match_frame, score_sequence, truth_regions  # no
 from ._vendor_check import verify_manifest  # noqa: F401
 
 __version__ = "0.1.0"
-VENDORED_FROM = "wsw-thermal-anomaly@70f0baca06a512bdf8704ca9b7d958e9086a938a"
+VENDORED_FROM = "wsw-thermal-anomaly@cbe26fc7f4ffa6fc1208cf8ac99c9d2573deaff3-dirty"

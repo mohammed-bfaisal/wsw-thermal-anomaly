@@ -2,14 +2,14 @@
  "consumer": "wsw-rgb-thermal-fusion -> src/rgbthermal/_thermal/",
  "files": {
   "README.md": {
-   "bytes": 2500,
+   "bytes": 2506,
    "from": "generated",
-   "sha256": "01f1450af9d1131fe70f58ae8c5c9517d6ba34d77c00238c678cb2da1b690c6e"
+   "sha256": "c42dd5c73fed6f62bed68e9a7b4747ce73c78b9efd74b4fb1c0b39eee68dc34b"
   },
   "__init__.py": {
-   "bytes": 1184,
+   "bytes": 1190,
    "from": "generated",
-   "sha256": "746a7511a02a6524625ee83369a8f7eb2a538b8da794c623b3fb9e28ca91c987"
+   "sha256": "82cc69c796b3743678b9750c803cb5acaeef4b962c6164718f1952236ac0ee8e"
   },
   "_vendor_check.py": {
    "bytes": 692,
@@ -47,9 +47,9 @@
    "sha256": "553fef304ea4075546e13d63054133dfd687a4e9648221fac164ca7d4dacbc10"
   },
   "detect.py": {
-   "bytes": 18519,
+   "bytes": 18980,
    "from": "src/thermalanomaly/thermal/detect.py",
-   "sha256": "323703b3bba79aa89c2ec6b129dd23c42f92382e09b889663561bdc0d5779f1a"
+   "sha256": "ca7a7643183267711219e979cabf3c1d8ea1bbd1eae6e39817558762f608ec54"
   },
   "geometry.py": {
    "bytes": 7428,
@@ -91,7 +91,7 @@
  "name": "thermal_vendor",
  "python": ">=3.11",
  "repo": "wsw-thermal-anomaly",
- "repo_commit": "70f0baca06a512bdf8704ca9b7d958e9086a938a",
+ "repo_commit": "cbe26fc7f4ffa6fc1208cf8ac99c9d2573deaff3-dirty",
  "requires": [
   "numpy",
   "scipy",
