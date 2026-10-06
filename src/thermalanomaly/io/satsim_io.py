@@ -5,9 +5,8 @@ Three ways in, all through satsim's HAL so hardware day is a config change (``co
 * ``i2c-inproc``: an in-process twin (``twin=`` object); the unchanged Adafruit ``adafruit_mlx90640`` driver reads
   EEPROM + RAM at 0x33 over satsim's ``SimBusIO`` (``satsim.hal.drivers.Mlx90640Thermal``).
 * ``i2c-tcp``: the same unchanged Adafruit driver over the running twin's I2C bridge (endpoint ``mlx90640_i2c``).
-  satsim's site loader has no TCP ``busio`` adapter for the thermal device (it falls back to the frame stream), so
-  :class:`TcpBusIO` below wraps ``satsim.devices.i2c.I2CBridgeClient`` in the ``busio.I2C`` API.
-  SHIM (labelled): see docs/SATSIM_REQUESTS.md E12-01.
+  The ``busio.I2C`` adapter is satsim's own ``satsim.hal.bridge_busio.BridgeBusIO`` (E12-01 DONE, satsim a208136;
+  the site loader also builds ``Mlx90640Thermal`` for ``driver: twin, bus: tcp``). Our former TcpBusIO shim is gone.
 * ``frames``: the twin's frame stream (endpoint ``thermal_frames``, ZeroMQ) through ``FrameStreamThermal``.
 
 Ports come only from ``config/satsim_endpoints.json`` (written by ``satsim endpoints --write``); never hard-coded.
@@ -52,53 +51,13 @@ def endpoint_port(name: str, path: str | Path | None = None) -> tuple[str, int]:
     return str(e.get("host") or "127.0.0.1"), int(e["port"])
 
 
-class TcpBusIO:
-    """``busio.I2C`` look-alike over satsim's TCP I2C bridge, for the unchanged Adafruit MLX90640 driver.
+def _control(bus) -> bytes:
+    """MLX90640 control register 1 (0x800D), 2 bytes big-endian, over a BridgeBusIO."""
+    return bus.client.write_read(0x33, bytes([0x80, 0x0D]), 2)
 
-    SHIM (labelled, E12-01): satsim's ``open_device('thermal')`` has no TCP busio path for the twin.
-    """
 
-    def __init__(self, host: str, port: int, timeout: float = 5.0):
-        from satsim.devices.i2c import I2CBridgeClient
-
-        self._c = I2CBridgeClient(host, port, timeout=timeout)
-        self._locked = False
-
-    def try_lock(self) -> bool:
-        if self._locked:
-            return False
-        self._locked = True
-        return True
-
-    def unlock(self) -> None:
-        self._locked = False
-
-    def scan(self) -> list[int]:
-        return [0x33]
-
-    def writeto(self, address: int, buffer, *, start: int = 0, end: int | None = None) -> None:
-        self._c.write_read(address, bytes(buffer[start:end]), 0)
-
-    def readfrom_into(self, address: int, buffer, *, start: int = 0, end: int | None = None) -> None:
-        end = len(buffer) if end is None else end
-        data = self._c.write_read(address, b"", end - start)
-        buffer[start:end] = data
-
-    def writeto_then_readfrom(self, address: int, buffer_out, buffer_in, *, out_start: int = 0,
-                              out_end: int | None = None, in_start: int = 0, in_end: int | None = None) -> None:
-        in_end = len(buffer_in) if in_end is None else in_end
-        data = self._c.write_read(address, bytes(buffer_out[out_start:out_end]), in_end - in_start)
-        buffer_in[in_start:in_end] = data
-
-    def read_control(self) -> bytes:
-        """Control register 1 (0x800D), 2 bytes big-endian."""
-        return self._c.write_read(0x33, bytes([0x80, 0x0D]), 2)
-
-    def write_control(self, value: bytes) -> None:
-        self._c.write_read(0x33, bytes([0x80, 0x0D]) + bytes(value), 0)
-
-    def deinit(self) -> None:
-        self._c.close()
+def _set_control(bus, value: bytes) -> None:
+    bus.client.write_read(0x33, bytes([0x80, 0x0D]) + bytes(value), 0)
 
 
 def open_thermal(mode: str = "i2c-tcp", twin=None, endpoints_path: str | Path | None = None,
@@ -120,8 +79,10 @@ def open_thermal(mode: str = "i2c-tcp", twin=None, endpoints_path: str | Path | 
                                clock=clock or twin.clock).open().start()
     if mode == "i2c-tcp":
         host, port = endpoint_port("mlx90640_i2c", endpoints_path)
-        bus = TcpBusIO(host, port)
-        saved = bus.read_control()            # the shared twin's refresh setting; restored by close_thermal()
+        from satsim.hal.bridge_busio import BridgeBusIO
+
+        bus = BridgeBusIO(host, port, timeout=5.0)
+        saved = _control(bus)            # the shared twin's refresh setting; restored by close_thermal()
         dev = Mlx90640Thermal(bus, driver="twin", refresh_hz=refresh_hz, clock=clock).open().start()
         dev._e12_restore = (bus, saved)
         return dev
@@ -141,7 +102,7 @@ def close_thermal(dev) -> None:
     if restore is not None:
         bus, saved = restore
         try:
-            bus.write_control(saved)
+            _set_control(bus, saved)
         finally:
             bus.deinit()
 
