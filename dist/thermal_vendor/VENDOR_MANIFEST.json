@@ -1,0 +1,102 @@
+{
+ "consumer": "wsw-rgb-thermal-fusion -> src/rgbthermal/_thermal/",
+ "files": {
+  "README.md": {
+   "bytes": 2500,
+   "from": "generated",
+   "sha256": "1413d80597455b9f858d5b51f01ffd2710cce3d6ac0b4fd02bfd18d3039183c3"
+  },
+  "__init__.py": {
+   "bytes": 1184,
+   "from": "generated",
+   "sha256": "5a55dbf939c38507bafbcf779289cd0a1ac4afb60f3bba5a5d9687835f575e6a"
+  },
+  "_vendor_check.py": {
+   "bytes": 692,
+   "from": "generated",
+   "sha256": "bde04109d448cf094c721577663e2d39909a0c05d1b2e5b051724b4811f75929"
+  },
+  "artefacts.py": {
+   "bytes": 4344,
+   "from": "src/thermalanomaly/thermal/artefacts.py",
+   "sha256": "1894027a901d601c6acd32617c941d51844af58dd513ee7530ca61dd31da0eb7"
+  },
+  "autothresh.py": {
+   "bytes": 3208,
+   "from": "src/thermalanomaly/thermal/autothresh.py",
+   "sha256": "64394a652549ccf58505acff9033016299364cfb4d62db04956fc41927f6911c"
+  },
+  "background.py": {
+   "bytes": 8777,
+   "from": "src/thermalanomaly/thermal/background.py",
+   "sha256": "95c6c2e2d3547acfe06d2da2a6d43ff15de73f4b2a1bcf14d65ba04f20cdc068"
+  },
+  "components.py": {
+   "bytes": 4438,
+   "from": "src/thermalanomaly/thermal/components.py",
+   "sha256": "957236d550debc05734300d74a07ad293b43d92f5588b322a463f7eae0a88609"
+  },
+  "container.py": {
+   "bytes": 3055,
+   "from": "src/thermalanomaly/io/container.py",
+   "sha256": "dea5c870c0aa34f322f1fed6f00b45f54cec7ed98c1fa14b159d6d95b49041c0"
+  },
+  "curves.py": {
+   "bytes": 3751,
+   "from": "src/thermalanomaly/metrics/curves.py",
+   "sha256": "553fef304ea4075546e13d63054133dfd687a4e9648221fac164ca7d4dacbc10"
+  },
+  "detect.py": {
+   "bytes": 19687,
+   "from": "src/thermalanomaly/thermal/detect.py",
+   "sha256": "b0fd62fdb7b742a0d2089f3f4ee9c06b3fe0d1ce1f20346a295bb1bf62033df8"
+  },
+  "geometry.py": {
+   "bytes": 7428,
+   "from": "src/thermalanomaly/thermal/geometry.py",
+   "sha256": "a0b5b528aaac351972200f84276bea4f933c3e9da5df8e64a94c20a0bf7a2ed8"
+  },
+  "readers.py": {
+   "bytes": 3186,
+   "from": "src/thermalanomaly/io/readers.py",
+   "sha256": "7deb6615160368fa68bc090cc7d897d4fc8e372c8ff010f409815956d4441776"
+  },
+  "regions.py": {
+   "bytes": 8885,
+   "from": "src/thermalanomaly/metrics/regions.py",
+   "sha256": "c4f67b37cecd008f4a657803d9c82dcff1572f8bd4241689491d25c2198ab3ac"
+  },
+  "satsim_dataset.py": {
+   "bytes": 2385,
+   "from": "src/thermalanomaly/io/satsim_dataset.py",
+   "sha256": "7e3a53394af2ac43ff52bb975d0e0c7e40897431d41f26322034aaecb525b4e2"
+  },
+  "scenes.py": {
+   "bytes": 15957,
+   "from": "src/thermalanomaly/sim/scenes.py",
+   "sha256": "605b9365c14164d63b1ddcfe5648dcf01c096343a21d013e1d1cad39d964098d"
+  },
+  "subpixel.py": {
+   "bytes": 7462,
+   "from": "src/thermalanomaly/sim/subpixel.py",
+   "sha256": "c6c1bfaa0385229e7c895aa83205a17498e5d0395ea391da423111ace2e8a0e5"
+  },
+  "track.py": {
+   "bytes": 5298,
+   "from": "src/thermalanomaly/thermal/track.py",
+   "sha256": "8507d1f64c14c9d9ef788eca39ac7bd7a34dd6c4a85ad0f4f20f25d196dce352"
+  }
+ },
+ "honesty": "simulator output is SIMULATED; real-field performance NOT MEASURED",
+ "name": "thermal_vendor",
+ "python": ">=3.11",
+ "repo": "wsw-thermal-anomaly",
+ "repo_commit": "7028bd35a545e301e9127acc1361726b81bf53d9",
+ "requires": [
+  "numpy",
+  "scipy",
+  "PyYAML (optional, YAML config only)"
+ ],
+ "schema": "thermal-vendor-v1",
+ "version": "0.1.0"
+}

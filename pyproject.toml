@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wsw-thermal-anomaly"
+version = "0.1.0"
+description = "WSW RESOLVE Experiment 12: MLX90640 thermal anomaly (burn/hotspot) detection over rice fields"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "PyYAML>=6"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7"]
+oracle = ["scikit-image>=0.21"]
+ml = ["scikit-learn>=1.3"]
+dev = ["pytest>=7", "hypothesis>=6", "ruff>=0.4", "matplotlib>=3.7", "scikit-image>=0.21"]
+satsim = ["satsim"]
+
+[project.scripts]
+thermalanomaly = "thermalanomaly.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+markers = [
+  "satsim: needs the satsim package (skips with a reason when absent)",
+  "twin: needs a running satsim twin",
+  "slow: longer studies",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["dist", ".venv-nasaplan"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E741", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# NASA-INSPIRATION provenance headers quote long source paths verbatim
+"src/thermalanomaly/thermal/*.py" = ["E501"]
+"src/thermalanomaly/sim/*.py" = ["E501"]
+"src/thermalanomaly/metrics/*.py" = ["E501"]
+# report/study scripts build long Markdown table rows and sentences
+"scripts/*.py" = ["E501"]

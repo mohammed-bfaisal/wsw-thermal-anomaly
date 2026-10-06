@@ -1,0 +1,9 @@
+# Device driver selection (PLAN_00 Appendix T1). Hardware day = change ONE line: thermal.driver -> real.
+# Ports must equal config/satsim_endpoints.json (written by `satsim endpoints --write`); tests/satsim checks it.
+devices:
+  thermal:
+    driver: twin            # twin | replay | real
+    twin: {bus: tcp, host: 127.0.0.1, port: 7712}
+    replay: {dataset: data/golden_e12}   # `thermalanomaly run --source dataset:data/golden_e12` (no satsim needed)
+    real: {bus: busio}
+    refresh_hz: 2
