@@ -107,15 +107,17 @@ def test_seam_probe_on_inprocess_twin():
 @needs_satsim
 @pytest.mark.skipif(not _twin_up(), reason="twin not running")
 def test_shared_twin_over_tcp_restores_its_control_register():
-    from thermalanomaly.io.satsim_io import TcpBusIO, record_twin
+    from satsim.hal.bridge_busio import BridgeBusIO
+
+    from thermalanomaly.io.satsim_io import _control, record_twin
 
     host, port = endpoint_port("mlx90640_i2c", ROOT / "config" / "satsim_endpoints.json")
-    bus = TcpBusIO(host, port)
-    before = bus.read_control()
+    bus = BridgeBusIO(host, port)
+    before = _control(bus)
     bus.deinit()
     rec = record_twin(2, mode="i2c-tcp", endpoints_path=ROOT / "config" / "satsim_endpoints.json")
-    bus = TcpBusIO(host, port)
-    after = bus.read_control()
+    bus = BridgeBusIO(host, port)
+    after = _control(bus)
     bus.deinit()
     assert rec.source == "TWIN" and rec.frames.shape == (2, 24, 32) and before == after
 
@@ -137,3 +139,27 @@ def test_worst_case_choice_prefers_best_minimum_then_current():
             {"candidate": "c", "f1": 0.7}, {"candidate": "c", "f1": 0.7}]
     assert worst_case_choice(rows)["candidate"] in ("b", "c")
     assert worst_case_choice(rows, prefer="c")["candidate"] == "c"      # exact tie -> current configuration
+
+
+@needs_satsim
+@pytest.mark.skipif(not _twin_up(), reason="twin not running")
+def test_site_file_tcp_bus_builds_vendor_driver_e12_01():
+    """E12-01 (satsim a208136): config/site.yaml `driver: twin, bus: tcp` -> Mlx90640Thermal over the 7712 bridge."""
+    from satsim.hal.bridge_busio import BridgeBusIO
+
+    from thermalanomaly.io.satsim_io import _control, _set_control, close_thermal, open_thermal, read_frames
+
+    host, port = endpoint_port("mlx90640_i2c", ROOT / "config" / "satsim_endpoints.json")
+    bus = BridgeBusIO(host, port)
+    saved = _control(bus)                    # shared twin: put its refresh setting back afterwards
+    try:
+        dev = open_thermal("site", site_path=ROOT / "config" / "site.yaml")
+        try:
+            assert type(dev).__name__ == "Mlx90640Thermal"
+            frames, _, src = read_frames(dev, 1)
+        finally:
+            close_thermal(dev)
+    finally:
+        _set_control(bus, saved)
+        bus.deinit()
+    assert src == "TWIN" and frames.shape == (1, 24, 32)
