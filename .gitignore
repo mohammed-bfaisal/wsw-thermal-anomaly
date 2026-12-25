@@ -11,3 +11,8 @@ dist/*
 reports/
 .venv*/
 dist/thermal_vendor/__pycache__/
+
+# process logs and AI context files (kept locally, not published)
+internal/
+CLAUDE.md
+.claude/
